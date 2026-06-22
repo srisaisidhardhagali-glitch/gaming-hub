@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIDHU'S GAMING HUB</title>
+<meta name="theme-color" content="#0f172a">
+<style>
+:root{
+--bg:#050816;--panel:#111827;--neon:#00e5ff;--pink:#d946ef;--text:#eef2ff;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+#particles{position:fixed;inset:0;z-index:-1}
+header{padding:24px;text-align:center}
+h1{font-size:3rem;text-shadow:0 0 15px var(--neon),0 0 30px var(--pink)}
+.panel{background:rgba(17,24,39,.85);backdrop-filter:blur(8px);border:1px solid #334155;border-radius:18px}
+.wrap{max-width:1400px;margin:auto;padding:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{padding:18px;cursor:pointer;transition:.2s}
+.card:hover{transform:translateY(-5px);box-shadow:0 0 20px var(--neon)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{padding:12px;text-align:center}
+canvas#gameCanvas{display:block;margin:15px auto;background:#000;border:2px solid #334155;max-width:95vw}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px}
+.controls button{width:70px;height:70px;border-radius:50%;border:0;font-size:26px}
+.badge{display:inline-block;padding:8px 12px;margin:4px;background:#1e293b;border-radius:999px}
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+
+<header>
+<h1>SIDHU'S GAMING HUB</h1>
+<p>Cyber Neon Arcade • Phase 1</p>
+</header>
+
+<div class="wrap">
+
+<div class="panel" style="padding:15px;margin-bottom:15px">
+<h2>👤 Player Profile</h2>
+<input id="playerName" value="SIDHU" />
+<button onclick="saveProfile()">Save</button>
+<p id="profileInfo"></p>
+</div>
+
+<div class="stats">
+<div class="panel stat"><div>Level</div><h2 id="level">1</h2></div>
+<div class="panel stat"><div>XP</div><h2 id="xp">0</h2></div>
+<div class="panel stat"><div>Games</div><h2 id="games">0</h2></div>
+<div class="panel stat"><div>High Score</div><h2 id="high">0</h2></div>
+</div>
+
+<h2>🎮 Games</h2>
+<div class="grid">
+<div class="panel card" onclick="startGame('shooter')">🚀 Space Shooter</div>
+<div class="panel card" onclick="startGame('snake')">🐍 Neon Snake</div>
+<div class="panel card" onclick="startGame('pong')">🏓 Cyber Pong</div>
+<div class="panel card" onclick="startGame('breakout')">🧱 Neon Breakout</div>
+<div class="panel card" onclick="startGame('flappy')">🐦 Neon Flappy</div>
+</div>
+
+<h2>🏆 Achievements</h2>
+<div id="badges"></div>
+
+<canvas id="gameCanvas" width="900" height="550"></canvas>
+
+<div class="controls">
+<button id="left">◀</button>
+<button id="up">▲</button>
+<button id="right">▶</button>
+<button id="action">●</button>
+</div>
+
+</div>
+
+<script>
+// particles
+const p=document.getElementById('particles'),px=p.getContext('2d');
+function resize(){p.width=innerWidth;p.height=innerHeight}resize();onresize=resize;
+let stars=[...Array(120)].map(()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+1}));
+(function anim(){
+px.clearRect(0,0,p.width,p.height);
+stars.forEach(s=>{s.y+=0.4;if(s.y>p.height)s.y=0;px.fillStyle='#00e5ff';px.fillRect(s.x,s.y,s.r,s.r)});
+requestAnimationFrame(anim);
+})();
+
+const cvs=document.getElementById("gameCanvas");
+const ctx=cvs.getContext("2d");
+
+let state=JSON.parse(localStorage.sidhuHub||'{}');
+state.xp=state.xp||0;
+state.games=state.games||0;
+state.high=state.high||0;
+state.badges=state.badges||[];
+
+function saveState(){localStorage.sidhuHub=JSON.stringify(state);renderProfile();}
+function renderProfile(){
+document.getElementById('xp').textContent=state.xp;
+document.getElementById('games').textContent=state.games;
+document.getElementById('high').textContent=state.high;
+document.getElementById('level').textContent=Math.floor(state.xp/100)+1;
+document.getElementById('profileInfo').textContent="Player: "+(state.name||"SIDHU");
+document.getElementById('badges').innerHTML=state.badges.map(b=>'<span class="badge">'+b+'</span>').join('');
+}
+function saveProfile(){state.name=document.getElementById('playerName').value;saveState();}
+
+function reward(points){
+state.xp+=points;
+if(points>state.high)state.high=points;
+if(state.xp>=100 && !state.badges.includes("Level 2"))state.badges.push("Level 2");
+if(state.xp>=300 && !state.badges.includes("Arcade Hero"))state.badges.push("Arcade Hero");
+saveState();
+}
+renderProfile();
+
+let loop;
+let L=0,R=0,U=0,A=0;
+function bind(id,v){
+let e=document.getElementById(id);
+e.ontouchstart=e.onmousedown=()=>window[v]=1;
+e.ontouchend=e.onmouseup=()=>window[v]=0;
+}
+bind("left","L");bind("right","R");bind("up","U");bind("action","A");
+
+document.onkeydown=e=>{
+if(e.key==="ArrowLeft")L=1;
+if(e.key==="ArrowRight")R=1;
+if(e.key==="ArrowUp")U=1;
+if(e.key===" ")A=1;
+};
+document.onkeyup=e=>{
+if(e.key==="ArrowLeft")L=0;
+if(e.key==="ArrowRight")R=0;
+if(e.key==="ArrowUp")U=0;
+if(e.key===" ")A=0;
+};
+
+function stop(score=0){
+clearInterval(loop);
+reward(score);
+}
+
+// GAME 1 SHOOTER
+function shooter(){
+let x=430,s=0,shots=[],en=[];
+loop=setInterval(()=>{
+ctx.fillStyle="black";ctx.fillRect(0,0,900,550);
+if(L)x-=8;if(R)x+=8;
+if(A){shots.push({x:x+18,y:500});A=0;}
+ctx.fillStyle="cyan";ctx.fillRect(x,510,40,20);
+if(Math.random()<0.04)en.push({x:Math.random()*850,y:0});
+shots.forEach(b=>{b.y-=10;ctx.fillRect(b.x,b.y,4,10);});
+en.forEach(e=>{
+e.y+=3;ctx.fillStyle="red";ctx.fillRect(e.x,e.y,30,30);
+if(e.y>500){stop(s);}
+});
+shots.forEach(b=>en.forEach(e=>{
+if(b.x>e.x&&b.x<e.x+30&&b.y>e.y&&b.y<e.y+30){e.dead=1;s++;}
+}));
+en=en.filter(e=>!e.dead);
+},16);
+}
+
+// GAME 2 SNAKE
+function snake(){
+let snake=[{x:10,y:10}],dx=1,dy=0,food={x:15,y:15},s=0;
+loop=setInterval(()=>{
+if(L&&dx===0){dx=-1;dy=0}
+if(R&&dx===0){dx=1;dy=0}
+if(U&&dy===0){dx=0;dy=-1}
+ctx.fillStyle="#000";ctx.fillRect(0,0,900,550);
+let h={x:snake[0].x+dx,y:snake[0].y+dy};
+if(h.x<0||h.y<0||h.x>44||h.y>26){stop(s);return;}
+snake.unshift(h);
+if(h.x===food.x&&h.y===food.y){s++;food={x:Math.random()*45|0,y:Math.random()*27|0}} else snake.pop();
+ctx.fillStyle="red";ctx.fillRect(food.x*20,food.y*20,20,20);
+ctx.fillStyle="lime";snake.forEach(n=>ctx.fillRect(n.x*20,n.y*20,18,18));
+},120);
+}
+
+// GAME 3 PONG
+function pong(){
+let py=220,ay=220,s=0,b={x:450,y:250,vx:5,vy:4};
+loop=setInterval(()=>{
+ctx.clearRect(0,0,900,550);
+if(U)py-=6;if(A)py+=6;
+ay+=(b.y-ay-50)*0.05;
+ctx.fillStyle="white";
+ctx.fillRect(20,py,10,100);ctx.fillRect(870,ay,10,100);
+ctx.fillRect(b.x,b.y,10,10);
+b.x+=b.vx;b.y+=b.vy;
+if(b.y<0||b.y>540)b.vy*=-1;
+if(b.x<35&&b.y>py&&b.y<py+100){b.vx*=-1;s++;}
+if(b.x>855&&b.y>ay&&b.y<ay+100)b.vx*=-1;
+if(b.x<0||b.x>900){stop(s);}
+},16);
+}
+
+// GAME 4 BREAKOUT
+function breakout(){
+let p=400,s=0,ball={x:450,y:400,vx:4,vy:-4};
+let bricks=[];
+for(let r=0;r<6;r++)for(let c=0;c<12;c++)bricks.push({x:c*72+10,y:r*24+20,a:1});
+loop=setInterval(()=>{
+ctx.clearRect(0,0,900,550);
+if(L)p-=8;if(R)p+=8;
+ctx.fillRect(p,520,120,10);
+ctx.fillRect(ball.x,ball.y,10,10);
+ball.x+=ball.vx;ball.y+=ball.vy;
+if(ball.x<0||ball.x>890)ball.vx*=-1;
+if(ball.y<0)ball.vy*=-1;
+if(ball.y>510&&ball.x>p&&ball.x<p+120)ball.vy*=-1;
+bricks.forEach(b=>{
+if(!b.a)return;
+ctx.fillRect(b.x,b.y,60,16);
+if(ball.x>b.x&&ball.x<b.x+60&&ball.y>b.y&&ball.y<b.y+16){b.a=0;ball.vy*=-1;s++;}
+});
+if(ball.y>550){stop(s);}
+},16);
+}
+
+// GAME 5 FLAPPY
+function flappy(){
+let y=250,v=0,s=0,pipes=[{x:900,g:250}];
+loop=setInterval(()=>{
+if(U){v=-8;U=0;}
+v+=0.5;y+=v;
+ctx.fillStyle="skyblue";ctx.fillRect(0,0,900,550);
+ctx.fillStyle="yellow";ctx.fillRect(120,y,25,25);
+pipes.forEach(p=>{
+p.x-=5;
+ctx.fillStyle="green";
+ctx.fillRect(p.x,0,60,p.g-90);
+ctx.fillRect(p.x,p.g+90,60,550);
+if(120<p.x+60&&145>p.x&&(y<p.g-90||y+25>p.g+90)){stop(s);}
+});
+if(pipes[pipes.length-1].x<500){pipes.push({x:900,g:120+Math.random()*250});s++;}
+},30);
+}
+
+function startGame(name){
+clearInterval(loop);
+state.games++;
+saveState();
+if(name==="shooter")shooter();
+if(name==="snake")snake();
+if(name==="pong")pong();
+if(name==="breakout")breakout();
+if(name==="flappy")flappy();
+}
+</script>
+</body>
+</html>

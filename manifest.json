@@ -1,0 +1,10 @@
+{
+  "name": "SIDHU'S GAMING HUB",
+  "short_name": "SIDHU HUB",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#050816",
+  "theme_color": "#00e5ff",
+  "description": "Cyber Neon Arcade with multiple games",
+  "icons": []
+}
